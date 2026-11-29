@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   lint:
-    uses: DevSecNinja/.github/.github/workflows/lint.yml@27fd66740c629ea38380dcd3bf93e7bc74c54247 # v1.9.0
+    uses: DevSecNinja/.github/.github/workflows/lint.yml@19b7e3c8460e63bbb0966a73297b83f4606b1e95 # v3.7.0
     permissions:
       contents: read
       security-events: write
