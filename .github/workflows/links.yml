@@ -1,58 +1,43 @@
 ---
+# Checks the links in the docs and the mapping data with DevSecNinja/.github's
+# reusable lychee link check (links.yml): pull requests fail on a broken link
+# in a file they change; the weekly run checks every file and keeps one rolling
+# `broken-links` issue instead of failing. lychee.toml holds this repo's
+# config (accepted codes, retries, excludes); it replaces the shared default.
 name: Links
 
 on:
   pull_request:
+    # Keep in step with the `paths` input (plus the config and this workflow).
     paths:
       - "**.md"
       - "src/data/grip.json"
       - "lychee.toml"
       - ".github/workflows/links.yml"
   schedule:
-    # Weekly, Mondays at 06:00 UTC — catches link rot over time.
-    - cron: "0 6 * * 1"
+    - cron: "23 5 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+# A newer push to a PR cancels its running check; scheduled runs never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   links:
-    runs-on: ubuntu-latest
+    uses: DevSecNinja/.github/.github/workflows/links.yml@6917c6c616e619ff3d9ebe4de1339ad933f2000f # v5.2.0
     permissions:
       contents: read
+      # Only the scheduled job uses it, for the broken-links issue.
       issues: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check links
-        id: lychee
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          # Config (accept codes, excludes, retries) lives in lychee.toml.
-          # Inputs: Markdown docs + the mapping data URLs (docsUrl/sourceUrl).
-          args: >-
-            --config lychee.toml
-            --no-progress
-            './**/*.md'
-            'src/data/grip.json'
-          # Fail the job on broken links for PRs and manual runs. On the
-          # scheduled run we don't fail; instead we open/append an issue below.
-          fail: ${{ github.event_name != 'schedule' }}
-          jobSummary: true
-
-      - name: Open issue on scheduled link rot
-        if: ${{ github.event_name == 'schedule' && steps.lychee.outputs.exit_code != 0 }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |-
-          # gh issue create fails on a missing label, so create them first.
-          for label in broken-links automated; do
-            gh label create "${label}" >/dev/null 2>&1 || true
-          done
-          gh issue create --title "Broken links detected by the scheduled link checker" \
-            --body-file ./lychee/out.md --label broken-links --label automated
+    with:
+      # renovate: datasource=crate depName=lychee
+      lychee-version: "0.24.2"
+      # The Markdown docs and the mapping data's URLs (docsUrl/sourceUrl).
+      # index.html is left out: its root-relative asset links only resolve in
+      # the built site.
+      paths: |-
+        **/*.md
+        src/data/grip.json
