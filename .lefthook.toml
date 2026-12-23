@@ -3,6 +3,14 @@
 # Node tooling (ESLint, Prettier, Vitest) runs via npx; mise-pinned linters run
 # via `mise exec --`. Install the hooks with: mise exec -- lefthook install
 
+# Shared hooks (actionlint, zizmor, yamlfmt, yamllint, shellcheck, shfmt,
+# dprint, gitleaks, cocogitto and the pre-push conflict check) come from
+# .lefthook/shared.toml, which config-sync overwrites. Add only this repo's own
+# hooks here; turn a shared one off with `skip = true` or narrow it with
+# `exclude` under its name. See "Shared hooks" in
+# config-sync/templates/README.md in DevSecNinja/.github.
+extends = [".lefthook/shared.toml"]
+
 [pre-commit]
 parallel = true
 
@@ -15,31 +23,6 @@ stage_fixed = true
 run = "npx --no-install prettier --write --ignore-unknown {staged_files}"
 glob = ["*.js", "*.jsx", "*.css", "*.json", "*.html"]
 stage_fixed = true
-
-[pre-commit.commands.dprint]
-run = "mise exec -- dprint fmt {staged_files}"
-glob = ["**/*.md"]
-stage_fixed = true
-
-[pre-commit.commands.format-yaml]
-run = "mise exec -- yamlfmt {staged_files}"
-glob = ["**/*.yaml", "**/*.yml"]
-stage_fixed = true
-
-[pre-commit.commands.yamllint]
-run = "mise exec -- yamllint {staged_files}"
-glob = ["**/*.yaml", "**/*.yml"]
-
-[pre-commit.commands.actionlint]
-run = "mise exec -- actionlint {staged_files}"
-glob = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
-
-[pre-commit.commands.zizmor]
-run = "mise exec -- zizmor {staged_files}"
-glob = [".github/workflows/*.yml", ".github/workflows/*.yaml"]
-
-[pre-commit.commands.gitleaks]
-run = "mise exec -- gitleaks protect --staged --redact"
 
 # Slower, project-wide checks run on push for fast commit feedback.
 [pre-push]
