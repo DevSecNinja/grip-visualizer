@@ -27,7 +27,7 @@ jobs:
       # A failing linter fails the run, not only gitleaks.
       lint-fail-on-error: true
       # renovate: datasource=github-releases depName=golangci/golangci-lint
-      golangci-lint-version: "v2.15.0"
+      golangci-lint-version: "v2.16.0"
       lint-go: false
       # No shell scripts in this repo; skip shell linters that otherwise fail
       # when invoked with zero files.
