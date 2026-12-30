@@ -97,7 +97,7 @@ Prettier (above); the rules below matter when you touch **workflows, YAML, Markd
   pass `actionlint` and `zizmor`.
 - **Tool chain (mise):** `.mise.toml` pins the linters the shared `lint.yml` runs — `actionlint`,
   `dprint`, `gitleaks`, `checkov`, `yamllint`, `yamlfmt`, `shellcheck`, `shfmt`, `trivy`, `zizmor`,
-  plus Node 24. If `mise` is available, run a tool via `mise exec -- <tool>` (e.g.
+  plus Node. If `mise` is available, run a tool via `mise exec -- <tool>` (e.g.
   `mise exec -- dprint check`); otherwise rely on CI to enforce these.
 - **Secrets:** never commit plaintext secrets — `gitleaks` and `trivy` scan in CI. Deploy secrets
   (`CLOUDFLARE_*`) live in GitHub Actions secrets.
@@ -113,7 +113,7 @@ Repository root files of note:
 - `.prettierrc.json` — singleQuote, semi, printWidth 90, tabWidth 2. `.prettierignore` excludes md.
 - `dprint.json` — markdown formatting.
 - `.lefthook.toml` — local git hooks (pre-commit lint/format, pre-push lint/test).
-- `.mise.toml` — pins tool versions used by CI linters (node 24, dprint, yamllint, etc.).
+- `.mise.toml` — pins tool versions used by CI linters (Node, dprint, yamllint, etc.).
 - `index.html` — Vite entry HTML. `public/` — static assets (favicon). `assets/` — repo media.
 - `lychee.toml` — link-checker config. `renovate.json5` — dependency automation.
 - `README.md`, `CONTRIBUTING.md` — overview, data model, and contribution guidance.
