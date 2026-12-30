@@ -3,7 +3,7 @@ min_version = "2026.11.14"
 
 [tools]
 # renovate: datasource=node-version depName=node
-node = "24.24.0"
+node = "26.15.0"
 actionlint = "1.7.12"
 dprint = "0.66.3"
 gitleaks = "8.30.1"
