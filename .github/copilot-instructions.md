@@ -66,7 +66,7 @@ workflows:
 - **lint.yml** — runs the shared lint suite (ESLint, formatters, security linters). Triggers on PR
   and push to `main`. Shell linters are disabled (no shell scripts here).
 - **pages.yml** — runs `npm ci`, `npm test`, `npm run build`, then deploys `dist/` to Cloudflare
-  Pages. Triggers on push/PR (ignores `**.md`). Requires secrets `CLOUDFLARE_ACCOUNT_ID` and
+  Pages. Triggers on every PR; pushes to `main` ignore `**.md`. Requires secrets `CLOUDFLARE_ACCOUNT_ID` and
   `CLOUDFLARE_API_TOKEN`.
 - **links.yml** — `lychee` broken-link checker over `**/*.md` and `src/data/grip.json` (config in
   `lychee.toml`). Triggers on changes to those files and weekly. Keep `docsUrl`/`sourceUrl` links

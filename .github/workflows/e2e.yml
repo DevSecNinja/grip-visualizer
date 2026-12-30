@@ -7,6 +7,10 @@ name: E2E
 # Firefox and WebKit (desktop) plus emulated mobile devices. Unit/component
 # tests (Vitest) run in the Pages workflow; this workflow focuses on real
 # browser flows. See playwright.config.js for projects and the dev web server.
+#
+# Pull requests always trigger this workflow so the "Playwright" check reports
+# on every PR and can be a required status check. Docs-only PRs (Markdown
+# changes only) are detected in-job and finish early with success.
 
 on:
   push:
@@ -19,8 +23,6 @@ on:
       - opened
       - synchronize
       - reopened
-    paths-ignore:
-      - "**.md"
   workflow_dispatch:
 
 permissions:
@@ -40,8 +42,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # PR checkouts are the merge commit; depth 2 makes HEAD^1 the base head.
+          fetch-depth: 2
+
+      - name: Detect docs-only change
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |-
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if [ -n "$changed" ] && ! grep -qv '\.md$' <<<"$changed"; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+            echo "Only Markdown files changed; skipping Playwright." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Set up Node.js
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           # renovate: datasource=node-version depName=node
@@ -49,10 +64,12 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        if: steps.changes.outputs.docs-only != 'true'
         run: npm ci
 
       - name: Determine browser scope
         id: scope
+        if: steps.changes.outputs.docs-only != 'true'
         # PRs validate against the Chromium engine only (desktop + mobile-chrome)
         # for fast feedback; main / manual runs cover the full browser matrix.
         run: |-
@@ -72,6 +89,7 @@ jobs:
 
       - name: Resolve Playwright version
         id: playwright-version
+        if: steps.changes.outputs.docs-only != 'true'
         # Key the cache on the resolved Playwright version (stable across
         # lockfile churn) rather than hashFiles(package-lock.json).
         run: |-
@@ -80,6 +98,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -88,7 +107,9 @@ jobs:
             steps.scope.outputs.label }}
 
       - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        if: >-
+          steps.changes.outputs.docs-only != 'true' &&
+          steps.playwright-cache.outputs.cache-hit != 'true'
         env:
           BROWSERS: ${{ steps.scope.outputs.browsers }}
         run: |-
@@ -98,7 +119,9 @@ jobs:
       - name: Install Playwright system dependencies
         # Browser binaries are cached, but apt system libraries are not persisted
         # across ephemeral runners, so refresh them on a cache hit.
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        if: >-
+          steps.changes.outputs.docs-only != 'true' &&
+          steps.playwright-cache.outputs.cache-hit == 'true'
         env:
           BROWSERS: ${{ steps.scope.outputs.browsers }}
         run: |-
@@ -106,6 +129,7 @@ jobs:
           npx playwright install-deps $BROWSERS
 
       - name: Run Playwright tests
+        if: steps.changes.outputs.docs-only != 'true'
         env:
           PROJECTS: ${{ steps.scope.outputs.projects }}
         run: |-
@@ -113,7 +137,7 @@ jobs:
           npm run test:e2e -- $PROJECTS
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changes.outputs.docs-only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report

@@ -13,8 +13,6 @@ on:
       - synchronize
       - reopened
       - closed
-    paths-ignore:
-      - "**.md"
   workflow_dispatch:
 
 permissions:
